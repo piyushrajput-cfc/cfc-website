@@ -25,3 +25,5 @@ next-env.d.ts
 /blob-report/
 /playwright/.cache/
 AGENTS.md
+/.next-e2e/
+/.next-build/
