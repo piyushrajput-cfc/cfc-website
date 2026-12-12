@@ -1,11 +1,19 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import path from 'path'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
+import { Articles } from './collections/Articles'
+import { CaseStudies } from './collections/CaseStudies'
 import { Media } from './collections/Media'
+import { Pages } from './collections/Pages'
+import { Roles } from './collections/Roles'
+import { Services } from './collections/Services'
+import { Team } from './collections/Team'
+import { Testimonials } from './collections/Testimonials'
 import { Users } from './collections/Users'
 
 const filename = fileURLToPath(import.meta.url)
@@ -18,7 +26,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media],
+  collections: [Users, Media, Pages, Services, CaseStudies, Testimonials, Team, Roles, Articles],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
@@ -29,5 +37,13 @@ export default buildConfig({
       connectionString: process.env.DATABASE_URL || '',
     },
   }),
+  plugins: process.env.BLOB_READ_WRITE_TOKEN
+    ? [
+        vercelBlobStorage({
+          collections: { media: true },
+          token: process.env.BLOB_READ_WRITE_TOKEN,
+        }),
+      ]
+    : [],
   sharp,
 })

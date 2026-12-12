@@ -22,6 +22,7 @@
     "@payloadcms/db-postgres": "3.96.0",
     "@payloadcms/next": "3.96.0",
     "@payloadcms/richtext-lexical": "3.96.0",
+    "@payloadcms/storage-vercel-blob": "3.96.0",
     "@payloadcms/ui": "3.96.0",
     "cross-env": "^10.1.0",
     "dotenv": "^18.0.10",
