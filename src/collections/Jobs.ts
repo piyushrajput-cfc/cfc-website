@@ -1,13 +1,13 @@
 import type { CollectionConfig } from 'payload'
 
-import { anyone, isAdmin, isAdminOrEditor } from '@/access/roles'
+import { isAdmin, isAdminOrEditor } from '@/access/roles'
 import { SERVICE_TYPES } from '@/lib/service-types'
 
 export const Jobs: CollectionConfig = {
   slug: 'jobs',
   admin: { useAsTitle: 'jobId', defaultColumns: ['jobId', 'communityName', 'city', 'serviceType', 'published'] },
   access: {
-    read: anyone,
+    read: isAdminOrEditor,
     create: isAdminOrEditor,
     update: isAdminOrEditor,
     delete: isAdmin,
