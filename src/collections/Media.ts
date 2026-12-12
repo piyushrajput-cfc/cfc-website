@@ -23,6 +23,8 @@ export const Media: CollectionConfig = {
       type: 'text',
       unique: true,
       index: true,
+      // Only the seed (Local API with overrideAccess) writes this; editors must not through the REST API.
+      access: { create: () => false, update: () => false },
       admin: { hidden: true, readOnly: true },
     },
   ],

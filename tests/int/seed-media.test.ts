@@ -119,18 +119,6 @@ describe.skipIf(!haveFiles)('seed media', () => {
     }
   })
 
-  it('adopts existing media that has no sourceKey yet (seeded before the field existed)', async () => {
-    await seed(payload)
-    await payload.update({
-      collection: 'media',
-      where: { id: { exists: true } },
-      data: { sourceKey: null },
-      overrideAccess: true,
-    })
-    await seed(payload)
-    expect(await count('media')).toBe(seeded.length)
-  })
-
   it('keeps an unpublished case study a draft while filling its photos', async () => {
     await seed(payload)
     const cs = await study('project-408')

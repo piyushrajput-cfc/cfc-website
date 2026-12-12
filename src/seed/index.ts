@@ -96,7 +96,7 @@ async function seedMedia(
       tally.skipped++
       continue
     }
-    let found = (
+    const found = (
       await payload.find({
         collection: 'media',
         where: { sourceKey: { equals: entry.file } },
@@ -105,27 +105,6 @@ async function seedMedia(
         overrideAccess: true,
       })
     ).docs[0]
-    if (!found) {
-      // Uploaded before `sourceKey` existed: adopt it by its file name.
-      const legacy = (
-        await payload.find({
-          collection: 'media',
-          where: { and: [{ filename: { equals: entry.file } }, { sourceKey: { exists: false } }] },
-          limit: 1,
-          depth: 0,
-          overrideAccess: true,
-        })
-      ).docs[0]
-      if (legacy) {
-        found = await payload.update({
-          collection: 'media',
-          id: legacy.id,
-          data: { sourceKey: entry.file },
-          depth: 0,
-          overrideAccess: true,
-        })
-      }
-    }
     if (found) {
       ids.set(entry.file, found.id)
       if (overwrite) {
@@ -205,6 +184,23 @@ async function attachPortfolio(
 export async function seed(payload: Payload, options: SeedOptions = {}): Promise<SeedSummary> {
   const overwrite = options.overwrite ?? false
   const report: SeedSummary = {}
+
+  // First admin, only when no user exists yet. Done first: on an empty database anyone can create the
+  // first user, so the admin must exist before the slow steps and even if one of them fails.
+  // Credentials come from env and are never logged.
+  const email = process.env.SEED_ADMIN_EMAIL
+  const password = process.env.SEED_ADMIN_PASSWORD
+  if (email && password) {
+    const { totalDocs } = await payload.count({ collection: 'users', overrideAccess: true })
+    if (totalDocs === 0) {
+      await payload.create({
+        collection: 'users',
+        data: { email, password, role: 'admin' },
+        overrideAccess: true,
+      })
+    }
+  }
+
   const serviceIds = new Map<string, number | string>()
   for (const { title, slug, tagline, summary, outcomeHeadline, ctaLabel, items, steps, stepsConfirmed, faqs } of content.services) {
     const id = await upsert(payload, overwrite, report, 'services', 'slug', {
@@ -283,18 +279,5 @@ export async function seed(payload: Payload, options: SeedOptions = {}): Promise
     })
   }
 
-  // First admin, only when no user exists yet. Credentials come from env and are never logged.
-  const email = process.env.SEED_ADMIN_EMAIL
-  const password = process.env.SEED_ADMIN_PASSWORD
-  if (email && password) {
-    const { totalDocs } = await payload.count({ collection: 'users', overrideAccess: true })
-    if (totalDocs === 0) {
-      await payload.create({
-        collection: 'users',
-        data: { email, password, role: 'admin' },
-        overrideAccess: true,
-      })
-    }
-  }
   return report
 }

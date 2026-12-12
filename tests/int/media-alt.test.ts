@@ -11,7 +11,6 @@ const file = (name: string) => ({ data: PNG, mimetype: 'image/png', name, size: 
 
 describe('media alt text', () => {
   beforeAll(async () => {
-    delete process.env.BLOB_READ_WRITE_TOKEN
     await resetCollections(await getTestPayload(), ['media'])
   })
   afterAll(async () => {
