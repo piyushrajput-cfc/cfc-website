@@ -14,3 +14,4 @@ Items still needed from CFC (brief section 14.8). Send this list to CFC. Stand-i
 | Licenses, insurance and bonding details | Day 3 | waiting | Trust block hidden (fewer than 2 confirmed items) | |
 | Locations for #377, #408 and ABR-14; original "before" photos; Oak Grove and Manteno photos | Day 3 | waiting | Gallery-style case studies with no location facts and no map marker; Oak Grove and Manteno publish with facts and story only, photo blocks hidden | |
 | Final 2025 stats + 2026 to date | Day 3 | waiting | 2025 labelled "year to date" | |
+| Nick Najjar's testimonial quote text (the brief has only his name, company and the YouTube video `qsTQRAIQbuU`) | Day 3 | waiting | Testimonial shown with the video only; quote left empty | |
