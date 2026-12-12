@@ -76,6 +76,8 @@ export interface Config {
     team: Team;
     roles: Role;
     articles: Article;
+    jobs: Job;
+    'quote-requests': QuoteRequest;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -92,6 +94,8 @@ export interface Config {
     team: TeamSelect<false> | TeamSelect<true>;
     roles: RolesSelect<false> | RolesSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
+    jobs: JobsSelect<false> | JobsSelect<true>;
+    'quote-requests': QuoteRequestsSelect<false> | QuoteRequestsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -390,6 +394,55 @@ export interface Article {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "jobs".
+ */
+export interface Job {
+  id: number;
+  jobId: string;
+  communityName?: string | null;
+  showName?: boolean | null;
+  city?: string | null;
+  state?: string | null;
+  zip?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  serviceType: 'renovation' | 'home-set' | 'infill' | 'infrastructure' | 'skirting-decks' | 'storm-response';
+  homes?: number | null;
+  /**
+   * Format YYYY-MM
+   */
+  completionMonth?: string | null;
+  photo?: (number | null) | Media;
+  caseStudy?: (number | null) | CaseStudy;
+  published?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quote-requests".
+ */
+export interface QuoteRequest {
+  id: number;
+  communityName?: string | null;
+  city?: string | null;
+  state?: string | null;
+  services?:
+    ('renovation' | 'sourcing-set' | 'infrastructure' | 'skirting-decks' | 'storm-response' | 'other')[] | null;
+  homesOrLots?: string | null;
+  timeline?: string | null;
+  name?: string | null;
+  role?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  notes?: string | null;
+  emailSent?: boolean | null;
+  sentToBuildertrend?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -447,6 +500,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'articles';
         value: number | Article;
+      } | null)
+    | ({
+        relationTo: 'jobs';
+        value: number | Job;
+      } | null)
+    | ({
+        relationTo: 'quote-requests';
+        value: number | QuoteRequest;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -701,6 +762,49 @@ export interface ArticlesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "jobs_select".
+ */
+export interface JobsSelect<T extends boolean = true> {
+  jobId?: T;
+  communityName?: T;
+  showName?: T;
+  city?: T;
+  state?: T;
+  zip?: T;
+  lat?: T;
+  lng?: T;
+  serviceType?: T;
+  homes?: T;
+  completionMonth?: T;
+  photo?: T;
+  caseStudy?: T;
+  published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quote-requests_select".
+ */
+export interface QuoteRequestsSelect<T extends boolean = true> {
+  communityName?: T;
+  city?: T;
+  state?: T;
+  services?: T;
+  homesOrLots?: T;
+  timeline?: T;
+  name?: T;
+  role?: T;
+  email?: T;
+  phone?: T;
+  notes?: T;
+  emailSent?: T;
+  sentToBuildertrend?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

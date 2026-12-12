@@ -8,8 +8,10 @@ import { fileURLToPath } from 'url'
 
 import { Articles } from './collections/Articles'
 import { CaseStudies } from './collections/CaseStudies'
+import { Jobs } from './collections/Jobs'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
+import { QuoteRequests } from './collections/QuoteRequests'
 import { Roles } from './collections/Roles'
 import { Services } from './collections/Services'
 import { Team } from './collections/Team'
@@ -26,7 +28,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Pages, Services, CaseStudies, Testimonials, Team, Roles, Articles],
+  collections: [Users, Media, Pages, Services, CaseStudies, Testimonials, Team, Roles, Articles, Jobs, QuoteRequests],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
