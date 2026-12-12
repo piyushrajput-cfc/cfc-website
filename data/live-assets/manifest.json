@@ -234,7 +234,9 @@
     "project": "abr-14",
     "pair": 1,
     "side": "after",
-    "alt": "Exterior of Project Reno-ABR-14 after renovation, a repainted white home with dark trim, a white wrap-around porch and railing"
+    "alt": "Exterior of Project Reno-ABR-14 after renovation, a repainted white home with dark trim, a white wrap-around porch and railing",
+    "hold": true,
+    "holdReason": "Photo shows another company's name and phone number on a trailer; held until CFC approves it."
   },
   {
     "file": "Screenshot-2025-10-13-223741.png",
@@ -306,7 +308,9 @@
     "project": "abr-14",
     "pair": 5,
     "side": "after",
-    "alt": "Porch of Project Reno-ABR-14 after renovation, with a freshly painted white deck, railing and ceiling"
+    "alt": "Porch of Project Reno-ABR-14 after renovation, with a freshly painted white deck, railing and ceiling",
+    "hold": true,
+    "holdReason": "Photo shows another company's name and phone number on a trailer; held until CFC approves it."
   },
   {
     "file": "Screenshot-2025-10-13-223948.png",

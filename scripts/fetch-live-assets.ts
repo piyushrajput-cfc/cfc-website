@@ -1,5 +1,7 @@
-import { mkdir, writeFile, access } from 'node:fs/promises'
+import { access, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+
+import { crossCheck } from '../src/lib/asset-checks'
 
 /**
  * Pulls the logo and portfolio photos from the current CFC site into data/live-assets/files/
@@ -19,11 +21,23 @@ const DELAY_MS = 400
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const exists = (p: string) => access(p).then(() => true, () => false)
 
-const get = async (url: string): Promise<Response> => {
-  await sleep(DELAY_MS)
-  const res = await fetch(url, { headers: { 'user-agent': USER_AGENT }, redirect: 'follow' })
-  if (!ALLOWED_HOSTS.has(new URL(res.url).hostname)) throw new Error(`redirected off-site to ${res.url}`)
-  return res
+/** Follows redirects by hand so every hop can be checked: https only, allow-listed hosts only. */
+const get = async (start: string): Promise<Response> => {
+  let url = start
+  for (let hop = 0; hop < 5; hop++) {
+    const u = new URL(url)
+    if (u.protocol !== 'https:') throw new Error(`refusing non-https URL ${url}`)
+    if (!ALLOWED_HOSTS.has(u.hostname)) throw new Error(`refusing off-site URL ${url}`)
+    await sleep(DELAY_MS)
+    const res = await fetch(url, { headers: { 'user-agent': USER_AGENT }, redirect: 'manual' })
+    const location = res.headers.get('location')
+    if (res.status >= 300 && res.status < 400 && location) {
+      url = new URL(location, url).href
+      continue
+    }
+    return res
+  }
+  throw new Error(`too many redirects from ${start}`)
 }
 
 /** The site serves images through a CDN wrapper (…/client/<opts>/<origin url>); unwrap to the origin file. */
@@ -74,10 +88,10 @@ const main = async () => {
       const items = extract(await res.text())
       for (const it of items) {
         const file = path.basename(new URL(it.url).pathname)
-        if (seen.has(file)) continue
-        seen.add(file)
         // Only the logo and the portfolio photos are wanted; stock photos on other pages are not.
-        if (page === '/portfolio' || /CFC-Logo/i.test(file)) wanted.push({ ...it, page })
+        if (seen.has(file) || !(page === '/portfolio' || /CFC-Logo/i.test(file))) continue
+        seen.add(file)
+        wanted.push({ ...it, page })
       }
     } catch (err) {
       failed.push({ url: ORIGIN + page, reason: String(err) })
@@ -96,7 +110,7 @@ const main = async () => {
       const res = await get(w.url)
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const type = res.headers.get('content-type') ?? ''
-      if (!type.startsWith('image/')) throw new Error(`not an image (${type})`)
+      if (!type.startsWith('image/') || type.startsWith('image/svg')) throw new Error(`not a usable raster image (${type})`)
       await writeFile(dest, Buffer.from(await res.arrayBuffer()))
       downloaded.push(file)
     } catch (err) {
@@ -108,10 +122,14 @@ const main = async () => {
   console.log(`Downloaded ${downloaded.length}, already present ${skipped.length}, failed ${failed.length}`)
   for (const f of failed) console.log(`  FAILED ${f.url}: ${f.reason}`)
 
-  const have = (re: RegExp) => [...downloaded, ...skipped].some((f) => re.test(f))
-  const ok = have(/CFC-Logo/i) && [...downloaded, ...skipped].some((f) => !/CFC-Logo/i.test(f))
-  if (!ok) {
-    console.error('Need at least the logo and one photo.')
+  // Cross-check the manifest (hand-written, not touched here) against the files on disk.
+  const manifest = JSON.parse(await readFile(path.resolve(process.cwd(), 'data/live-assets/manifest.json'), 'utf8'))
+  const check = crossCheck(manifest, await readdir(OUT_DIR))
+  console.log(`Manifest cross-check: ${check.missing.length} manifest file(s) missing, ${check.unlisted.length} downloaded file(s) not in the manifest`)
+  for (const f of check.missing) console.log(`  MISSING from disk: ${f}`)
+  for (const f of check.unlisted) console.log(`  NOT IN MANIFEST: ${f}`)
+  if (!check.ok) {
+    console.error('Need at least the logo and one portfolio photo from the manifest.')
     process.exit(1)
   }
 }

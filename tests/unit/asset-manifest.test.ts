@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
+import { isUsableAlt } from '../../src/lib/asset-checks'
+
 const dir = path.resolve(__dirname, '../../data/live-assets')
 const readJson = (name: string) => JSON.parse(readFileSync(path.join(dir, name), 'utf8'))
 
@@ -13,6 +15,8 @@ type Entry = {
   pair?: number
   side?: 'before' | 'after'
   alt: string
+  hold?: boolean
+  holdReason?: string
 }
 
 describe('live-asset manifest', () => {
@@ -25,13 +29,13 @@ describe('live-asset manifest', () => {
   })
 
   it('has meaningful alt text on every entry', () => {
-    for (const e of manifest) {
-      const alt = e.alt?.trim() ?? ''
-      expect(alt.length, e.file).toBeGreaterThanOrEqual(15)
-      expect(['before', 'after'], e.file).not.toContain(alt.toLowerCase())
-      expect(alt, e.file).not.toBe(e.file)
-      expect(alt, e.file).not.toMatch(/\.(jpe?g|png|webp)$/i)
-    }
+    for (const e of manifest) expect(isUsableAlt(e.alt, e.file), e.file).toBe(true)
+  })
+
+  it('gives every held entry a reason', () => {
+    const held = manifest.filter((e) => e.hold)
+    expect(held.length).toBeGreaterThan(0)
+    for (const e of held) expect((e.holdReason ?? '').length, e.file).toBeGreaterThan(10)
   })
 
   it('gives every portfolio entry a known project', () => {

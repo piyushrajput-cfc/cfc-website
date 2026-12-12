@@ -1,7 +1,12 @@
 import 'dotenv/config'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-// Keep test uploads out of the dev `media/` folder: a shared folder makes Payload rename
-// uploads whose file name already exists, which breaks lookups by file name.
-process.env.MEDIA_STATIC_DIR ||= path.join(tmpdir(), 'cfc-website-test-media')
+// Each test file gets its own throwaway media folder, removed on exit. Sharing the dev `media/`
+// folder (or a fixed one) makes Payload rename uploads whose file name is already taken.
+if (!process.env.MEDIA_STATIC_DIR) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'cfc-website-test-media-'))
+  process.env.MEDIA_STATIC_DIR = dir
+  process.on('exit', () => rmSync(dir, { recursive: true, force: true }))
+}

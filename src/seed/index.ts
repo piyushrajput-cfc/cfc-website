@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { CollectionSlug, Payload } from 'payload'
 
+import { isUsableAlt } from '@/lib/asset-checks'
+
 import { content } from './content'
 
 type ManifestEntry = {
@@ -11,6 +13,7 @@ type ManifestEntry = {
   pair?: number
   side?: 'before' | 'after'
   alt: string
+  hold?: boolean
 }
 const ASSETS_DIR = path.resolve(process.cwd(), 'data/live-assets')
 const CASE_STUDY_SLUG = { '377': 'project-377', '408': 'project-408', 'abr-14': 'reno-abr-14' } as const
@@ -69,9 +72,11 @@ const upsert = async (
 }
 
 /**
- * Upload the manifest's images (keyed on the manifest `file` name = the stored filename).
- * Default mode uploads only what is missing; overwrite mode also resets alt text. Files that
- * are not on disk (the images are git-ignored; run `pnpm fetch-assets`) are skipped.
+ * Upload the manifest's images, keyed on `sourceKey` (the manifest `file` name). Payload can store
+ * a file under another name when that name is taken, so `filename` is never relied on.
+ * Default mode uploads only what is missing; overwrite mode also resets alt text. Skipped:
+ * held entries (not approved by CFC), entries with unusable alt text, and files not on disk
+ * (the images are git-ignored; run `pnpm fetch-assets`).
  */
 async function seedMedia(
   payload: Payload,
@@ -85,14 +90,42 @@ async function seedMedia(
   const tally = (report.media = { created: 0, skipped: 0, overwritten: 0 })
   let absent = 0
   for (const entry of manifest) {
-    const existing = await payload.find({
-      collection: 'media',
-      where: { filename: { equals: entry.file } },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-    })
-    const found = existing.docs[0]
+    if (entry.hold) continue
+    if (!isUsableAlt(entry.alt, entry.file)) {
+      payload.logger.warn(`Seed: skipping ${entry.file}: alt text is missing or generic.`)
+      tally.skipped++
+      continue
+    }
+    let found = (
+      await payload.find({
+        collection: 'media',
+        where: { sourceKey: { equals: entry.file } },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      })
+    ).docs[0]
+    if (!found) {
+      // Uploaded before `sourceKey` existed: adopt it by its file name.
+      const legacy = (
+        await payload.find({
+          collection: 'media',
+          where: { and: [{ filename: { equals: entry.file } }, { sourceKey: { exists: false } }] },
+          limit: 1,
+          depth: 0,
+          overrideAccess: true,
+        })
+      ).docs[0]
+      if (legacy) {
+        found = await payload.update({
+          collection: 'media',
+          id: legacy.id,
+          data: { sourceKey: entry.file },
+          depth: 0,
+          overrideAccess: true,
+        })
+      }
+    }
     if (found) {
       ids.set(entry.file, found.id)
       if (overwrite) {
@@ -109,7 +142,7 @@ async function seedMedia(
     }
     const created = await payload.create({
       collection: 'media',
-      data: { alt: entry.alt },
+      data: { alt: entry.alt, sourceKey: entry.file },
       filePath,
       depth: 0,
       overrideAccess: true,

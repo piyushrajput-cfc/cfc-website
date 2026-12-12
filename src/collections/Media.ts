@@ -16,6 +16,15 @@ export const Media: CollectionConfig = {
       type: 'text',
       required: true,
     },
+    {
+      // Stable key for seeded uploads (the manifest file name). Payload may rename a stored file
+      // when the name is already taken, so the seed looks media up by this instead of `filename`.
+      name: 'sourceKey',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: { hidden: true, readOnly: true },
+    },
   ],
   // Local-disk folder (development). Tests point MEDIA_STATIC_DIR elsewhere so they never share files with the dev `media/` folder.
   upload: { staticDir: process.env.MEDIA_STATIC_DIR || 'media' },

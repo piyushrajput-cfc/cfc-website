@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -13,13 +13,16 @@ const manifest = JSON.parse(readFileSync(path.join(assets, 'manifest.json'), 'ut
   kind: string
   project?: string
   side?: string
+  hold?: boolean
 }[]
+const seeded = manifest.filter((m) => !m.hold)
 const filesDir = path.join(assets, 'files')
-const missing = manifest.filter((m) => !existsSync(path.join(filesDir, m.file)))
+const missing = seeded.filter((m) => !existsSync(path.join(filesDir, m.file)))
 const haveFiles = existsSync(filesDir) && readdirSync(filesDir).length > 0 && missing.length === 0
 
-// Real pair counts on the live portfolio page (the brief says 5 / 5 / 7; the page matches).
-const PAIRS = { 'project-377': 5, 'project-408': 5, 'reno-abr-14': 7 } as const
+// The live page has 5 / 5 / 7 pairs (as the brief says). Two Reno-ABR-14 "after" photos are held back
+// until CFC approves them (they show another company's name and phone number), so 5 pairs are seeded.
+const PAIRS = { 'project-377': 5, 'project-408': 5, 'reno-abr-14': 5 } as const
 
 describe.skipIf(!haveFiles)('seed media', () => {
   let payload: Payload
@@ -50,8 +53,8 @@ describe.skipIf(!haveFiles)('seed media', () => {
 
   it('uploads every manifest entry with alt text and attaches the pairs', async () => {
     const report = await seed(payload)
-    expect(await count('media')).toBe(manifest.length)
-    expect(report.media?.created).toBe(manifest.length)
+    expect(await count('media')).toBe(seeded.length)
+    expect(report.media?.created).toBe(seeded.length)
 
     const all = await payload.find({ collection: 'media', limit: 200, depth: 0, overrideAccess: true })
     for (const m of all.docs) expect((m.alt ?? '').trim().length, m.filename ?? '').toBeGreaterThanOrEqual(15)
@@ -67,14 +70,84 @@ describe.skipIf(!haveFiles)('seed media', () => {
   it('does not add media or rows on a second run, in either mode', async () => {
     await seed(payload)
     await seed(payload)
-    expect(await count('media')).toBe(manifest.length)
+    expect(await count('media')).toBe(seeded.length)
     expect((await study('project-377')).beforeAfterPairs).toHaveLength(5)
 
     await seed(payload, { overwrite: true })
     await seed(payload, { overwrite: true })
-    expect(await count('media')).toBe(manifest.length)
-    expect((await study('reno-abr-14')).beforeAfterPairs).toHaveLength(7)
+    expect(await count('media')).toBe(seeded.length)
+    expect((await study('reno-abr-14')).beforeAfterPairs).toHaveLength(5)
     expect((await study('reno-abr-14')).gallery).toHaveLength(9)
+  })
+
+  it('never uploads held images', async () => {
+    await seed(payload)
+    for (const m of manifest.filter((e) => e.hold)) {
+      const r = await payload.find({
+        collection: 'media',
+        where: { sourceKey: { equals: m.file } },
+        depth: 0,
+        overrideAccess: true,
+      })
+      expect(r.totalDocs, m.file).toBe(0)
+    }
+  })
+
+  it('stays idempotent when a file with the same name is already in the media folder', async () => {
+    const dir = process.env.MEDIA_STATIC_DIR!
+    const first = seeded[0]!.file
+    mkdirSync(dir, { recursive: true })
+    copyFileSync(path.join(filesDir, first), path.join(dir, first))
+
+    try {
+    await seed(payload)
+    expect(await count('media')).toBe(seeded.length)
+    const renamed = await payload.find({
+      collection: 'media',
+      where: { sourceKey: { equals: first } },
+      depth: 0,
+      overrideAccess: true,
+    })
+    expect(renamed.docs[0]!.filename).not.toBe(first) // the collision really happened
+
+    await seed(payload)
+    expect(await count('media')).toBe(seeded.length)
+    await seed(payload, { overwrite: true })
+    expect(await count('media')).toBe(seeded.length)
+    } finally {
+      rmSync(path.join(dir, first), { force: true }) // the orphan file is not ours to leave behind
+    }
+  })
+
+  it('adopts existing media that has no sourceKey yet (seeded before the field existed)', async () => {
+    await seed(payload)
+    await payload.update({
+      collection: 'media',
+      where: { id: { exists: true } },
+      data: { sourceKey: null },
+      overrideAccess: true,
+    })
+    await seed(payload)
+    expect(await count('media')).toBe(seeded.length)
+  })
+
+  it('keeps an unpublished case study a draft while filling its photos', async () => {
+    await seed(payload)
+    const cs = await study('project-408')
+    await payload.update({
+      collection: 'case-studies',
+      id: cs.id,
+      data: { _status: 'draft', beforeAfterPairs: [], gallery: [] },
+      draft: true,
+      overrideAccess: true,
+    })
+    expect((await study('project-408'))._status).toBe('draft')
+    expect((await study('project-408')).beforeAfterPairs ?? []).toHaveLength(0)
+
+    await seed(payload)
+    const after = await study('project-408')
+    expect(after._status).toBe('draft')
+    expect(after.beforeAfterPairs).toHaveLength(5)
   })
 
   it('default mode leaves photos an editor already attached', async () => {
@@ -96,6 +169,6 @@ describe.skipIf(!haveFiles)('seed media', () => {
 
 if (!haveFiles) {
   describe('seed media (skipped)', () => {
-    it.skip(`skipped: run \`pnpm fetch-assets\` to download the live-site photos into data/live-assets/files/ (${missing.length} of ${manifest.length} files missing)`, () => {})
+    it.skip(`skipped: run \`pnpm fetch-assets\` to download the live-site photos into data/live-assets/files/ (${missing.length} of ${seeded.length} files missing)`, () => {})
   })
 }
