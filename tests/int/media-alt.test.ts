@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { getTestPayload, resetCollections } from './helpers'
+import { closeTestPayload, getTestPayload, resetCollections } from './helpers'
 
 // 1x1 transparent PNG
 const PNG = Buffer.from(
@@ -16,6 +16,7 @@ describe('media alt text', () => {
   })
   afterAll(async () => {
     await resetCollections(await getTestPayload(), ['media'])
+    await closeTestPayload()
   })
 
   it('rejects a media upload without alt', async () => {

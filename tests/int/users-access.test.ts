@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { getTestPayload, resetCollections } from './helpers'
+import { closeTestPayload, getTestPayload, resetCollections } from './helpers'
 
 describe('users access', () => {
   beforeEach(async () => {
@@ -8,6 +8,7 @@ describe('users access', () => {
   })
   afterAll(async () => {
     await resetCollections(await getTestPayload(), ['users'])
+    await closeTestPayload()
   })
 
   it('forces the first user to admin even when editor is requested', async () => {
