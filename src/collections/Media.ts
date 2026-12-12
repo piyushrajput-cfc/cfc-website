@@ -17,5 +17,6 @@ export const Media: CollectionConfig = {
       required: true,
     },
   ],
-  upload: true,
+  // Local-disk folder (development). Tests point MEDIA_STATIC_DIR elsewhere so they never share files with the dev `media/` folder.
+  upload: { staticDir: process.env.MEDIA_STATIC_DIR || 'media' },
 }

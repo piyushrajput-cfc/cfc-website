@@ -13,6 +13,7 @@
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/seed.ts",
     "test": "vitest run tests/unit",
     "test:int": "cross-env DATABASE_URL=postgres://localhost:5432/cfc_website_test vitest run tests/int --passWithNoTests",
+    "fetch-assets": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/fetch-live-assets.ts",
     "test:e2e": "playwright test"
   },
   "engines": {

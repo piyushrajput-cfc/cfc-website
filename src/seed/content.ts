@@ -207,9 +207,39 @@ const team = [
   },
 ]
 
+// Nick Najjar's written quote, copied word for word from the live /testimonials page (11 Dec 2026).
+const lexicalParagraphs = (paragraphs: string[]) => ({
+  root: {
+    type: 'root',
+    format: '' as const,
+    indent: 0,
+    version: 1,
+    direction: 'ltr' as const,
+    children: paragraphs.map((text) => ({
+      type: 'paragraph',
+      format: '' as const,
+      indent: 0,
+      version: 1,
+      direction: 'ltr' as const,
+      textFormat: 0,
+      children: [{ type: 'text', text, detail: 0, format: 0, mode: 'normal', style: '', version: 1 }],
+    })),
+  },
+})
+
 const testimonials = [
-  // The brief does not contain his quote text: `quote` stays empty (see docs/CFC_INPUTS.md).
-  { name: 'Nick Najjar', title: 'Owner', company: 'ACS Communities', youtubeId: 'qsTQRAIQbuU', featured: true },
+  {
+    name: 'Nick Najjar',
+    title: 'Owner',
+    company: 'ACS Communities',
+    quote: lexicalParagraphs([
+      '\u201cAs the owner of ACS Communities, I can confidently say that working with Community First Construction and Ryan Monroe has been one of the best contracting experiences we\u2019ve had. Our portfolio had seven old park-owned homes that had been sitting vacant for far too long. Ryan and his team came in and fully remodeled all seven units. As a result, within just a few months, we went from vacancies to seven occupied, tenant-owned homes.',
+      'In our industry, one of the biggest challenges is finding contractors who will not only start a project but actually finish it to 100% completion. Community First Construction delivered exactly what they promised\u2014on time and with quality. Thanks to their work, our community is now 100% occupied, which has made a huge impact on both the residents and our operations.',
+      'I highly recommend Ryan and his team to any mobile home park owner dealing with vacant park-owned homes. They get the job done right, and the results speak for themselves.\u201d',
+    ]),
+    youtubeId: 'qsTQRAIQbuU',
+    featured: true,
+  },
 ]
 
 const roles = [
@@ -259,6 +289,8 @@ const siteSettings = {
   linkedinUrl: 'https://www.linkedin.com/company/community-first-construction/',
   tagline: 'We Renovate Homes',
   purpose: 'Transforming Homes. Elevating Communities. Building Value.',
+  // Stand-in: the public Paycom jobs page embedded on the live /career page. Replace when CFC confirms its own URL.
+  paycomJobsUrl: 'https://www.paycomonline.net/v4/ats/web.php/jobs?clientkey=BE791D67E4686F3397AFD6EE5C3D5150&fromClientSide=true',
   stats: [
     { label: 'Home renovations', y2024: 102, y2025: 99, y2025IsYearToDate: true },
     { label: 'Home sets', y2024: 119, y2025: 78, y2025IsYearToDate: true },

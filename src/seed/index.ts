@@ -1,6 +1,19 @@
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import type { CollectionSlug, Payload } from 'payload'
 
 import { content } from './content'
+
+type ManifestEntry = {
+  file: string
+  kind: 'logo' | 'portfolio' | 'other'
+  project?: '377' | '408' | 'abr-14'
+  pair?: number
+  side?: 'before' | 'after'
+  alt: string
+}
+const ASSETS_DIR = path.resolve(process.cwd(), 'data/live-assets')
+const CASE_STUDY_SLUG = { '377': 'project-377', '408': 'project-408', 'abr-14': 'reno-abr-14' } as const
 
 export type SeedOptions = {
   /** false (default): create missing documents, leave existing ones untouched. true: rewrite seeded documents and the global in full. */
@@ -55,6 +68,107 @@ const upsert = async (
   return created.id
 }
 
+/**
+ * Upload the manifest's images (keyed on the manifest `file` name = the stored filename).
+ * Default mode uploads only what is missing; overwrite mode also resets alt text. Files that
+ * are not on disk (the images are git-ignored; run `pnpm fetch-assets`) are skipped.
+ */
+async function seedMedia(
+  payload: Payload,
+  overwrite: boolean,
+  report: SeedSummary,
+): Promise<Map<string, number | string>> {
+  const ids = new Map<string, number | string>()
+  const manifestPath = path.join(ASSETS_DIR, 'manifest.json')
+  if (!existsSync(manifestPath)) return ids
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ManifestEntry[]
+  const tally = (report.media = { created: 0, skipped: 0, overwritten: 0 })
+  let absent = 0
+  for (const entry of manifest) {
+    const existing = await payload.find({
+      collection: 'media',
+      where: { filename: { equals: entry.file } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const found = existing.docs[0]
+    if (found) {
+      ids.set(entry.file, found.id)
+      if (overwrite) {
+        tally.overwritten++
+        await payload.update({ collection: 'media', id: found.id, data: { alt: entry.alt }, depth: 0, overrideAccess: true })
+      } else tally.skipped++
+      continue
+    }
+    const filePath = path.join(ASSETS_DIR, 'files', entry.file)
+    if (!existsSync(filePath)) {
+      absent++
+      tally.skipped++
+      continue
+    }
+    const created = await payload.create({
+      collection: 'media',
+      data: { alt: entry.alt },
+      filePath,
+      depth: 0,
+      overrideAccess: true,
+    })
+    ids.set(entry.file, created.id)
+    tally.created++
+  }
+  if (absent) payload.logger.warn(`Seed: ${absent} manifest image(s) not on disk; run \`pnpm fetch-assets\` first.`)
+  return ids
+}
+
+/** Attach before/after pairs and gallery to the three portfolio case studies. */
+async function attachPortfolio(
+  payload: Payload,
+  overwrite: boolean,
+  mediaIds: Map<string, number | string>,
+): Promise<void> {
+  const manifestPath = path.join(ASSETS_DIR, 'manifest.json')
+  if (!existsSync(manifestPath)) return
+  const manifest = (JSON.parse(readFileSync(manifestPath, 'utf8')) as ManifestEntry[]).filter(
+    (e) => e.kind === 'portfolio' && e.project,
+  )
+  for (const [project, slug] of Object.entries(CASE_STUDY_SLUG)) {
+    const entries = manifest.filter((e) => e.project === project)
+    const pairNumbers = [...new Set(entries.filter((e) => e.pair).map((e) => e.pair!))].sort((a, b) => a - b)
+    const pairs = pairNumbers.flatMap((n) => {
+      const before = mediaIds.get(entries.find((e) => e.pair === n && e.side === 'before')?.file ?? '')
+      const after = mediaIds.get(entries.find((e) => e.pair === n && e.side === 'after')?.file ?? '')
+      return before !== undefined && after !== undefined ? [{ before, after, caption: null }] : []
+    })
+    const gallery = entries
+      .filter((e) => !e.pair)
+      .flatMap((e) => (mediaIds.has(e.file) ? [mediaIds.get(e.file)!] : []))
+
+    const { docs } = await payload.find({
+      collection: 'case-studies',
+      where: { slug: { equals: slug } },
+      limit: 1,
+      depth: 0,
+      draft: true,
+      overrideAccess: true,
+    })
+    const doc = docs[0]
+    if (!doc) continue
+    const data: Record<string, unknown> = {}
+    if (pairs.length && (overwrite || !doc.beforeAfterPairs?.length)) data.beforeAfterPairs = pairs
+    if (gallery.length && (overwrite || !doc.gallery?.length)) data.gallery = gallery
+    if (Object.keys(data).length) {
+      await payload.update({
+        collection: 'case-studies',
+        id: doc.id,
+        data,
+        depth: 0,
+        overrideAccess: true,
+      } as Parameters<Payload['update']>[0])
+    }
+  }
+}
+
 export async function seed(payload: Payload, options: SeedOptions = {}): Promise<SeedSummary> {
   const overwrite = options.overwrite ?? false
   const report: SeedSummary = {}
@@ -76,6 +190,8 @@ export async function seed(payload: Payload, options: SeedOptions = {}): Promise
     serviceIds.set(slug, id)
   }
 
+  const mediaIds = await seedMedia(payload, overwrite, report)
+
   const caseStudyIds = new Map<string, number | string>()
   for (const { relatedServiceSlugs, ...cs } of content.caseStudies) {
     const id = await upsert(payload, overwrite, report, 'case-studies', 'slug', {
@@ -92,6 +208,7 @@ export async function seed(payload: Payload, options: SeedOptions = {}): Promise
     })
     caseStudyIds.set(cs.slug, id)
   }
+  await attachPortfolio(payload, overwrite, mediaIds)
 
   for (const t of content.testimonials) await upsert(payload, overwrite, report, 'testimonials', 'name', t)
   for (const m of content.team) await upsert(payload, overwrite, report, 'team', 'name', m)
@@ -127,7 +244,7 @@ export async function seed(payload: Payload, options: SeedOptions = {}): Promise
         trust: s.trust,
         buildertrendLeadFormEmbed: null,
         buildertrendPortalUrl: null,
-        paycomJobsUrl: null,
+        paycomJobsUrl: s.paycomJobsUrl,
       },
       overrideAccess: true,
     })
