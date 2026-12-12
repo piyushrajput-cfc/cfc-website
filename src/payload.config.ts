@@ -17,6 +17,7 @@ import { Services } from './collections/Services'
 import { Team } from './collections/Team'
 import { Testimonials } from './collections/Testimonials'
 import { Users } from './collections/Users'
+import { SiteSettings } from './globals/SiteSettings'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -29,6 +30,7 @@ export default buildConfig({
     },
   },
   collections: [Users, Media, Pages, Services, CaseStudies, Testimonials, Team, Roles, Articles, Jobs, QuoteRequests],
+  globals: [SiteSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

@@ -105,8 +105,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'site-settings': SiteSetting;
+  };
+  globalsSelect: {
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -845,6 +849,122 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  phone?: string | null;
+  phoneHref?: string | null;
+  email?: string | null;
+  address?: string | null;
+  linkedinUrl?: string | null;
+  tagline?: string | null;
+  purpose?: string | null;
+  stats?:
+    | {
+        label: string;
+        y2024?: number | null;
+        y2025?: number | null;
+        y2025IsYearToDate?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  whyCfc?:
+    | {
+        heading: string;
+        body?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  values?:
+    | {
+        name: string;
+        line?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  problems?:
+    | {
+        sentence: string;
+        serviceSlug?: ('renovation' | 'home-inventory' | 'infrastructure') | null;
+        anchor?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  trust?:
+    | {
+        label: string;
+        detail?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  crewCallout?: string | null;
+  buildertrendLeadFormEmbed?: string | null;
+  buildertrendPortalUrl?: string | null;
+  paycomJobsUrl?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  phone?: T;
+  phoneHref?: T;
+  email?: T;
+  address?: T;
+  linkedinUrl?: T;
+  tagline?: T;
+  purpose?: T;
+  stats?:
+    | T
+    | {
+        label?: T;
+        y2024?: T;
+        y2025?: T;
+        y2025IsYearToDate?: T;
+        id?: T;
+      };
+  whyCfc?:
+    | T
+    | {
+        heading?: T;
+        body?: T;
+        id?: T;
+      };
+  values?:
+    | T
+    | {
+        name?: T;
+        line?: T;
+        id?: T;
+      };
+  problems?:
+    | T
+    | {
+        sentence?: T;
+        serviceSlug?: T;
+        anchor?: T;
+        id?: T;
+      };
+  trust?:
+    | T
+    | {
+        label?: T;
+        detail?: T;
+        id?: T;
+      };
+  crewCallout?: T;
+  buildertrendLeadFormEmbed?: T;
+  buildertrendPortalUrl?: T;
+  paycomJobsUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
