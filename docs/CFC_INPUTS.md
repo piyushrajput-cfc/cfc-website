@@ -15,6 +15,8 @@ Items still needed from CFC (brief section 14.8). Send this list to CFC. Stand-i
 | Locations for #377, #408 and ABR-14; original "before" photos; Oak Grove and Manteno photos | Day 3 | waiting | Gallery-style case studies with no location facts and no map marker; Oak Grove and Manteno publish with facts and story only, photo blocks hidden | |
 | Final 2025 stats + 2026 to date | Day 3 | waiting | 2025 labelled "year to date" | |
 | Nick Najjar's testimonial quote text (the brief has only his name, company and the YouTube video `qsTQRAIQbuU`) | Day 3 | stand-in in place | Written quote copied word for word from the live `/testimonials` page (three paragraphs, seeded in `src/seed/content.ts`); CFC to confirm they are happy for it to be reused | |
+| Confirm `docs/BRIEF.md` against the original | Before copy goes onto designed pages | waiting (Piyush) | `docs/BRIEF.md` was transcribed from the planning conversation, not copied from the original file; Piyush to check it against his original | |
+| Preview deployment and real host | Before launch | skipped for now | The preview deployment task was skipped. The code is in a public GitHub repo and a static GitHub Pages preview is planned in Phase 2. A real host is still needed before launch: a Vercel project, hosted Postgres, a Blob store, Resend and Turnstile | |
 
 ## Notes from the live-site asset pull (12 Dec 2026)
 
