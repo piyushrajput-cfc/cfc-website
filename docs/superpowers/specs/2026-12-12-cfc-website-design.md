@@ -25,6 +25,7 @@ A visitor arrives with a problem (vacant lots, ageing homes, failing water lines
 - Everything in section 13 of the brief.
 - A live Buildertrend sync.
 - A native careers application form.
+- 3D elements (Three.js or similar). Left out for now by Piyush on 2026-12-12; the flat job map is the only WebGL.
 
 **Anti-goals (the site has failed if any of these is true, even if it works)**
 - A page looks like a generic template.
