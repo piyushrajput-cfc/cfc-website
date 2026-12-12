@@ -1,0 +1,27 @@
+/node_modules
+/.next/
+/out/
+/build
+/coverage
+.DS_Store
+*.pem
+npm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# secrets and local state
+.env
+.env*.local
+/media/
+/data/live-assets/files/
+
+# scratch workspace
+/.superpowers/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+AGENTS.md
