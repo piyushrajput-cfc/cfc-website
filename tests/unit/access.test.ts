@@ -6,6 +6,8 @@ import {
   isAdminOrEditor,
   isAdminOrFirstUser,
   isAdminOrFirstUserField,
+  isAdminOrSelf,
+  roleForNewUser,
   publishedOrLoggedIn,
 } from '@/access/roles'
 
@@ -63,5 +65,33 @@ describe('first user bootstrap', () => {
     expect(await isAdminOrFirstUserField(fieldArgsFor(undefined, payloadWithUsers(2)))).toBe(false)
     expect(await isAdminOrFirstUserField(fieldArgsFor({ role: 'admin' }, payloadWithUsers(2)))).toBe(true)
     expect(await isAdminOrFirstUserField(fieldArgsFor({ role: 'editor' }, payloadWithUsers(2)))).toBe(false)
+  })
+})
+
+describe('isAdminOrSelf', () => {
+  test('logged-out users get nothing', async () => {
+    expect(await run(isAdminOrSelf, undefined)).toBe(false)
+  })
+
+  test('editors are limited to their own document', async () => {
+    const user = { id: 7, role: 'editor' } as unknown as TestUser
+    expect(await run(isAdminOrSelf, user)).toEqual({ id: { equals: 7 } })
+  })
+
+  test('admins see everything', async () => {
+    expect(await run(isAdminOrSelf, { role: 'admin' })).toBe(true)
+  })
+})
+
+describe('roleForNewUser', () => {
+  test('forces admin when the collection is empty', () => {
+    expect(roleForNewUser(true, 'editor')).toBe('admin')
+    expect(roleForNewUser(true, undefined)).toBe('admin')
+  })
+
+  test('leaves the requested role alone otherwise', () => {
+    expect(roleForNewUser(false, 'editor')).toBe('editor')
+    expect(roleForNewUser(false, 'admin')).toBe('admin')
+    expect(roleForNewUser(false, undefined)).toBeUndefined()
   })
 })

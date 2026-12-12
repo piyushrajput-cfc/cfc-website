@@ -21,3 +21,16 @@ export const isAdminOrFirstUser: Access = async ({ req }) =>
 /** Same rule for a single field, used on `users.role`. */
 export const isAdminOrFirstUserField: FieldAccess = async ({ req }) =>
   req.user?.role === 'admin' || (await noUsersExist(req))
+
+/** Admins see and edit every user; everyone else only their own document. */
+export const isAdminOrSelf: Access = ({ req: { user } }) => {
+  if (!user) return false
+  if (user.role === 'admin') return true
+  return { id: { equals: user.id } }
+}
+
+/** The first account is always an admin, whatever role was submitted. */
+export const roleForNewUser = <R extends string>(
+  noUsersExist: boolean,
+  requested: R | undefined,
+): R | 'admin' | undefined => (noUsersExist ? 'admin' : requested)
