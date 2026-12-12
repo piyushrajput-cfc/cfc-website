@@ -36,4 +36,4 @@ pnpm dev
 | `pnpm test` | Vitest unit tests (`tests/unit`, no database) |
 | `pnpm test:int` | Vitest integration tests (`tests/int`) against the `cfc_website_test` database |
 | `pnpm test:e2e` | Playwright tests (`tests/e2e`); starts its own dev server on port 3417 |
-| `pnpm seed` | Load the brief's section 14 content (`scripts/seed.ts`) |
+| `pnpm seed` | Load the brief's section 14 content (`scripts/seed.ts`). Default mode creates documents that are missing and leaves existing ones, and a seeded site-settings global, untouched, so CMS edits survive. `pnpm seed -- --overwrite` (or `SEED_OVERWRITE=1 pnpm seed`) rewrites every seeded document and the global back to the brief. Logs the mode and created / skipped / overwritten counts per collection. Optional `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` create a first admin only when no user exists. |
