@@ -1,0 +1,8 @@
+:HL["/cfc-website/_next/static/chunks/1k068oxa-fhyg.css","style"]
+:HL["/cfc-website/_next/static/media/9d473eb2c81ea1b1-s.p.33u8lzvd44aqk.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/cfc-website/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+4:[["children",{"s":"__PAGE__","h":160}]]
+3:[["children",{"s":{"n":"slug","t":"d","k":"home-inventory","s":[]},"h":131168,"c":"$Q4"}]]
+2:[["children",{"s":"services","h":262208,"c":"$Q3"}]]
+1:[["children",{"s":"(frontend)","h":262192,"c":"$Q2"}]]
+0:{"b":"HGnBqgNoM5FJihVYQ2S55","t":{"t":{"s":"","h":262224,"c":"$Q1"}}}
